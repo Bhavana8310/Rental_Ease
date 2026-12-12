@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentEase — Rental Property Management System</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">🏢</div>
+        <div>
+          <h1>RentEase — Rental Property Management System</h1>
+          <p class="subtitle">Small Landlord Portfolio, Unit Occupancy &amp; Rent Ledger &bull; Relational SQL System</p>
+        </div>
+      </div>
+      <div class="team-pill">
+        <span>DBMS Mini Project &bull; 4-Table Schema</span>
+        <small>Property &bull; Unit &bull; Tenant &bull; RentPayment</small>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Properties</span>
+        <strong class="kpi-value" id="kpi-total-properties">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Occupied / Total Units</span>
+        <strong class="kpi-value" id="kpi-occupied-units">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Vacant Units</span>
+        <strong class="kpi-value" id="kpi-vacant-units">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Pending / Late Dues</span>
+        <strong class="kpi-value" id="kpi-overdue-count">—</strong>
+      </div>
+      <div class="kpi-card highlight">
+        <span class="kpi-label">Total Rent Collected</span>
+        <strong class="kpi-value" id="kpi-total-collected">—</strong>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="tenants">Move-In &amp; Tenants</button>
+      <button class="tab-btn" data-tab="properties">Properties &amp; Units</button>
+      <button class="tab-btn" data-tab="payments">Rent Ledger</button>
+      <button class="tab-btn" data-tab="sqllab">SQL Lab (10 Core + Bonus)</button>
+    </nav>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <section class="tab-panel active" id="tab-tenants">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Assign Tenant (Move-In)</h2>
+            <span class="badge badge-blue">Atomic Transaction</span>
+          </div>
+          <p class="card-desc">
+            Inserts a new tenant (enforcing <code>UNIQUE</code> phone) and updates the unit status to <code>'Occupied'</code> in one SQL transaction (<code>COMMIT</code> / <code>ROLLBACK</code>).
+          </p>
+          <form id="movein-form" class="form-grid">
+            <label>
+              Tenant Full Name
+              <input type="text" id="tenant-name" placeholder="e.g. Rohan Kulkarni" required />
+            </label>
+            <label>
+              Phone Number (Unique)
+              <input type="text" id="tenant-phone" placeholder="10-digit mobile number" required />
+            </label>
+            <label>
+              Vacant Unit
+              <select id="tenant-unit" required></select>
+            </label>
+            <label>
+              Move-In Date
+              <input type="date" id="tenant-movein" value="2026-12-11" required />
+            </label>
+            <label>
+              Initial Rent Month (Optional)
+              <input type="month" id="tenant-month" value="2026-12" />
+            </label>
+            <label>
+              Initial Payment Status
+              <select id="tenant-pay-status">
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </label>
+            <div class="rent-preview" id="rent-preview">
+              Monthly Rent: <strong>₹0.00</strong>
+            </div>
+            <button type="submit" class="btn btn-primary">Confirm Move-In &amp; Occupy Unit</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Active Tenants &amp; Lease Directory</h2>
+            <button class="btn btn-outline btn-sm" id="refresh-tenants-btn">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table id="tenants-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Tenant Name</th>
+                  <th>Phone</th>
+                  <th>Property &amp; Unit</th>
+                  <th>Move-In</th>
+                  <th>Monthly Rent</th>
+                  <th>Paid Total</th>
+                  <th>Dues</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-properties">
+      <div class="card mb-20">
+        <div class="card-header">
+          <h2>Portfolio Overview (Properties)</h2>
+        </div>
+        <div class="property-grid" id="property-grid"></div>
+      </div>
+
+      <div class="two-col-wide">
+        <div class="card">
+          <div class="card-header">
+            <h2>Rental Units Inventory</h2>
+            <div class="filter-row">
+              <select id="filter-city">
+                <option value="">All Cities</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="Tumakuru">Tumakuru</option>
+                <option value="Mysuru">Mysuru</option>
+              </select>
+              <select id="filter-type">
+                <option value="">All Types</option>
+                <option value="1BHK">1BHK</option>
+                <option value="2BHK">2BHK</option>
+                <option value="3BHK">3BHK</option>
+                <option value="Studio">Studio</option>
+              </select>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="filter-vacant" />
+                Vacant only
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="units-table">
+              <thead>
+                <tr>
+                  <th>Unit ID</th>
+                  <th>Property (City)</th>
+                  <th>Type</th>
+                  <th>Monthly Rent</th>
+                  <th>Status</th>
+                  <th>Current Tenant</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="display: grid; gap: 18px;">
+          <div class="card">
+            <div class="card-header">
+              <h2>Add New Property</h2>
+            </div>
+            <form id="add-property-form" class="form-grid">
+              <label>
+                Property Name
+                <input type="text" id="prop-name" placeholder="e.g. Emerald Meadows" required />
+              </label>
+              <label>
+                City
+                <input type="text" id="prop-city" placeholder="e.g. Bengaluru" required />
+              </label>
+              <label>
+                Owner Name
+                <input type="text" id="prop-owner" placeholder="Landlord Full Name" required />
+              </label>
+              <button type="submit" class="btn btn-primary">Register Property</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Add New Unit</h2>
+            </div>
+            <form id="add-unit-form" class="form-grid">
+              <label>
+                Property
+                <select id="unit-property" required></select>
+              </label>
+              <label>
+                Unit Type
+                <select id="unit-type">
+                  <option value="1BHK">1BHK</option>
+                  <option value="2BHK" selected>2BHK</option>
+                  <option value="3BHK">3BHK</option>
+                  <option value="Studio">Studio</option>
+                </select>
+              </label>
+              <label>
+                Monthly Rent (₹ &gt; 0)
+                <input type="number" id="unit-rent" min="100" step="100" value="15000" required />
+              </label>
+              <button type="submit" class="btn btn-primary">Add Vacant Unit</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-payments">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Record Monthly Rent</h2>
+          </div>
+          <form id="add-payment-form" class="form-grid">
+            <label>
+              Tenant
+              <select id="pay-tenant" required></select>
+            </label>
+            <label>
+              Billing Month
+              <input type="month" id="pay-month" value="2026-12" required />
+            </label>
+            <label>
+              Rent Amount (₹)
+              <input type="number" id="pay-amount" min="1" step="1" required />
+            </label>
+            <label>
+              Payment Status
+              <select id="pay-status">
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+                <option value="Late">Late</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Save Rent Entry</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Rent Payment History &amp; Overdue Tracker</h2>
+          </div>
+          <div class="table-wrap">
+            <table id="payments-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Tenant</th>
+                  <th>Property / Unit</th>
+                  <th>Month</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-sqllab">
+      <div class="card mb-20">
+        <div class="card-header">
+          <h2>10 Core Queries + View + Bonus RANK() (Live Execution)</h2>
+        </div>
+        <div class="query-buttons" id="query-buttons"></div>
+        <div class="sql-output" id="sql-output">
+          <h3 id="query-title">Select a query above to execute it live against SQLite</h3>
+          <p id="query-desc" class="card-desc"></p>
+          <pre id="query-sql" class="code-block"></pre>
+          <div class="table-wrap" id="query-result-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Custom Read-Only SQL Explorer</h2>
+          <span class="badge badge-blue">SELECT / WITH / PRAGMA</span>
+        </div>
+        <textarea id="custom-sql" class="sql-editor" rows="4">SELECT * FROM vw_vacant_units ORDER BY monthly_rent ASC;</textarea>
+        <div class="mt-12">
+          <button class="btn btn-primary" id="run-custom-sql-btn">Run SQL Query</button>
+        </div>
+        <div class="table-wrap mt-12" id="custom-sql-result"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      Rental Property Management System (RentEase) &bull; 4-Table Relational Database &amp; Live SQL Lab
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
